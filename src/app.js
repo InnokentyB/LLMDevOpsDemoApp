@@ -1,5 +1,11 @@
 import http from 'node:http';
 import { readFileSync } from 'node:fs';
+import {
+  loadArticles,
+  renderArticlePage,
+  renderArticlesIndexPage,
+  renderArticlesSection,
+} from './articles.js';
 
 const DEFAULT_PORT = 8080;
 const DEFAULT_RELEASE_VERSION = 'local';
@@ -26,14 +32,30 @@ export function readPort(env = process.env) {
   return port;
 }
 
-export function createDemoServer(env = process.env) {
+export function createDemoServer(env = process.env, options = {}) {
   const releaseVersion = readReleaseVersion(env);
+  const articles = loadArticles(options.articlesDir);
+  const articlesBySlug = new Map(articles.map((article) => [article.slug, article]));
 
   return http.createServer((request, response) => {
     const pathname = new URL(request.url ?? '/', 'http://localhost').pathname;
 
     if (request.method === 'GET' && pathname === '/') {
-      send(response, 200, 'text/html; charset=utf-8', renderHomePage(releaseVersion));
+      send(response, 200, 'text/html; charset=utf-8', renderHomePage(releaseVersion, articles));
+      return;
+    }
+    if (request.method === 'GET' && (pathname === '/articles' || pathname === '/articles/')) {
+      send(response, 200, 'text/html; charset=utf-8', renderArticlesIndexPage(articles));
+      return;
+    }
+    if (request.method === 'GET' && pathname.startsWith('/articles/')) {
+      const slug = pathname.slice('/articles/'.length);
+      const article = articlesBySlug.get(slug);
+      if (article) {
+        send(response, 200, 'text/html; charset=utf-8', renderArticlePage(article));
+        return;
+      }
+      send(response, 404, 'application/json; charset=utf-8', JSON.stringify({ error: 'not_found' }));
       return;
     }
     if(request.method==='GET' && pathname==='/assets/early-access.js'){
@@ -69,7 +91,7 @@ function send(response, statusCode, contentType, body) {
   response.end(body);
 }
 
-function renderHomePage(releaseVersion) {
+function renderHomePage(releaseVersion, articles = []) {
   return `<!doctype html>
 <html lang="ru">
   <head>
@@ -150,6 +172,21 @@ function renderHomePage(releaseVersion) {
       .boundary li { display: flex; justify-content: space-between; gap: 18px; padding: 15px 0; border-bottom: 1px solid currentColor; font-weight: 760; }
       .boundary li::after { content: "✓"; }
       .boundary .later li::after { content: "—"; }
+      .articles { padding: 84px var(--space) 96px; border-bottom: 1px solid var(--ink); }
+      .articles-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 28px; flex-wrap: wrap; }
+      .articles-head p { max-width: 56ch; margin: 0; color: var(--muted); font-size: 19px; line-height: 1.55; }
+      .article-grid { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 48px; border-top: 1px solid var(--ink); }
+      .article-card { display: flex; flex-direction: column; min-height: 250px; padding: 26px 28px 28px 0; border-bottom: 1px solid var(--ink); }
+      .article-card + .article-card { padding-left: 28px; border-left: 1px solid var(--ink); }
+      .article-card:nth-child(3n + 1) { padding-left: 0; border-left: 0; }
+      .article-meta { display: flex; justify-content: space-between; gap: 12px; font: 700 11px/1 ui-monospace, SFMono-Regular, Menlo, monospace; text-transform: uppercase; letter-spacing: .08em; color: var(--blue); }
+      .article-meta time { color: var(--muted); }
+      .article-card h3 { margin: 18px 0 12px; font-size: 22px; line-height: 1.2; letter-spacing: -.02em; }
+      .article-card h3 a { text-decoration: none; }
+      .article-card h3 a:hover { color: var(--blue); }
+      .article-card p { margin: 0 0 22px; color: var(--muted); line-height: 1.55; flex: 1; }
+      .article-more { font: 700 13px/1 ui-monospace, SFMono-Regular, Menlo, monospace; text-transform: uppercase; letter-spacing: .06em; text-decoration: none; }
+      .article-more:hover { color: var(--blue); }
       .early { display: grid; grid-template-columns: 1.2fr .8fr; min-height: 540px; }
       .early-main { padding: 90px var(--space); }
       .early h2 { margin-bottom: 34px; }
@@ -183,8 +220,8 @@ function renderHomePage(releaseVersion) {
         .hero-copy { width: min(590px, 94%); margin: 210px 0 0; }
         .mechanism, .boundary, .early { grid-template-columns: 1fr; }
         .section-copy { border-right: 0; border-bottom: 1px solid var(--ink); }
-        .steps { grid-template-columns: 1fr; }
-        .step + .step { padding-left: 0; border-left: 0; }
+        .steps, .article-grid { grid-template-columns: 1fr; }
+        .step + .step, .article-card, .article-card + .article-card { padding-left: 0; padding-right: 0; border-left: 0; }
         .early-side { min-height: 320px; border-left: 0; border-top: 1px solid var(--ink); }
       }
       @media (max-width: 520px) {
@@ -212,6 +249,7 @@ function renderHomePage(releaseVersion) {
         <nav aria-label="Основная навигация">
           <a href="#how">Как работает</a>
           <a href="#scope">Что умеет</a>
+          <a href="#articles">Статьи</a>
           <a class="status" href="#early-access">ранний доступ</a>
         </nav>
       </header>
@@ -258,6 +296,7 @@ function renderHomePage(releaseVersion) {
             <ul><li>Базы и миграции</li><li>Persistent volumes</li><li>Собственные домены</li><li>Секреты приложения</li><li>Автооткат временно недоступен: обновляем раннер</li></ul>
           </div>
         </section>
+${renderArticlesSection(articles)}
 
         <section class="early" id="early-access" aria-labelledby="early-title">
           <div class="early-main">

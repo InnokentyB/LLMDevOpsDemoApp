@@ -7,6 +7,7 @@ WORKDIR /app
 COPY --chown=node:node package.json server.js ./
 COPY --chown=node:node src ./src
 COPY --chown=node:node assets ./assets
+COPY --chown=node:node content ./content
 
 USER node
 EXPOSE 8080

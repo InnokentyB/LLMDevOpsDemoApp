@@ -1,0 +1,74 @@
+import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import test from 'node:test';
+
+import { createDemoServer } from '../src/app.js';
+import { loadArticles, renderMarkdown } from '../src/articles.js';
+
+async function request(server, path) {
+  await new Promise((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(0, '127.0.0.1', resolve);
+  });
+
+  try {
+    const address = server.address();
+    const response = await fetch(`http://127.0.0.1:${address.port}${path}`);
+    return {
+      status: response.status,
+      contentType: response.headers.get('content-type'),
+      body: await response.text(),
+    };
+  } finally {
+    await new Promise((resolve, reject) => {
+      server.close((error) => (error ? reject(error) : resolve()));
+    });
+  }
+}
+
+test('GET / renders the Articles section and links to individual articles', async () => {
+  const response = await request(createDemoServer({}), '/');
+  assert.equal(response.status, 200);
+  assert.match(response.body, /id="articles"/);
+  assert.match(response.body, /Статьи и заметки/);
+  assert.match(response.body, /href="\/articles\/mcp-deploy-how-it-works"/);
+});
+
+test('GET /articles and GET /articles/:slug render article list and full article HTML', async () => {
+  const indexRes = await request(createDemoServer({}), '/articles');
+  assert.equal(indexRes.status, 200);
+  assert.match(indexRes.body, /Статьи и заметки/);
+  assert.match(indexRes.body, /mcp-deploy-how-it-works/);
+
+  const articleRes = await request(createDemoServer({}), '/articles/mcp-deploy-how-it-works');
+  assert.equal(articleRes.status, 200);
+  assert.match(articleRes.body, /Как работает публикация через MCP/);
+  assert.match(articleRes.body, /<h1>Как работает публикация через MCP/);
+
+  const missingRes = await request(createDemoServer({}), '/articles/does-not-exist');
+  assert.equal(missingRes.status, 404);
+
+  const traversalRes = await request(createDemoServer({}), '/articles/..%2Fpackage.json');
+  assert.equal(traversalRes.status, 404);
+});
+
+test('loadArticles sorts newest-first and escapes HTML/XSS in Markdown', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'vh-articles-'));
+  try {
+    writeFileSync(join(dir, 'older-post.md'), '---\ntitle: Older\ndate: 2026-10-01\nsummary: First\ntag: Тест\n---\n\nHello **world** and <script>alert(1)</script> [bad](javascript:alert(1))');
+    writeFileSync(join(dir, 'newer-post.md'), '---\ntitle: Newer\ndate: 2026-11-29\nsummary: Second\n---\n\n## Heading\n\n- item 1\n- item 2');
+
+    const articles = loadArticles(dir);
+    assert.equal(articles.length, 2);
+    assert.equal(articles[0].slug, 'newer-post');
+    assert.equal(articles[1].slug, 'older-post');
+    assert.doesNotMatch(articles[1].bodyHtml, /<script>/);
+    assert.match(articles[1].bodyHtml, /&lt;script&gt;alert\(1\)&lt;\/script&gt;/);
+    assert.doesNotMatch(articles[1].bodyHtml, /javascript:/);
+    assert.match(renderMarkdown('> quote'), /<blockquote><p>quote<\/p><\/blockquote>/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
