@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { FAVICON_LINK, BRAND_STYLES, brandLink } from './branding.js';
 
 const DEFAULT_ARTICLES_DIR = new URL('../content/articles/', import.meta.url);
 const SAFE_SLUG = /^[a-z0-9][a-z0-9-]{0,79}$/;
@@ -223,6 +224,7 @@ const ARTICLE_PAGE_STYLES = `
       .topline { display: flex; justify-content: space-between; align-items: center; min-height: 72px; padding: 0 var(--space); border-bottom: 1px solid var(--ink); font-weight: 800; }
       .brand, h1, h2, h3, .action { font-family: "Unbounded", sans-serif; }
       .brand { font-size: 19px; letter-spacing: -.02em; text-decoration: none; }
+      ${BRAND_STYLES}
       .topline nav { display: flex; gap: 24px; align-items: center; font-size: 14px; }
       .topline nav a { text-decoration: none; }
       main { flex: 1; padding: clamp(44px, 6vw, 84px) var(--space) 90px; }
@@ -276,6 +278,7 @@ export function renderArticlesIndexPage(articles) {
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    ${FAVICON_LINK}
     <meta name="color-scheme" content="light">
     <meta name="description" content="Статьи и заметки ВайбХостинга о публикации приложений из AI-агента через MCP.">
     <title>Статьи — ВайбХостинг</title>
@@ -284,7 +287,7 @@ export function renderArticlesIndexPage(articles) {
   <body>
     <div class="sheet">
       <header class="topline">
-        <a class="brand" href="/">ВайбХостинг</a>
+        ${brandLink()}
         <nav aria-label="Основная навигация">
           <a href="/">На главную</a>
           <a href="/#early-access">Ранний доступ</a>
@@ -308,6 +311,7 @@ export function renderArticlePage(article) {
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    ${FAVICON_LINK}
     <meta name="color-scheme" content="light">
     <meta name="description" content="${escapeHtml(article.summary)}">
     <title>${escapeHtml(article.title)} — ВайбХостинг</title>
@@ -316,7 +320,7 @@ export function renderArticlePage(article) {
   <body>
     <div class="sheet">
       <header class="topline">
-        <a class="brand" href="/">ВайбХостинг</a>
+        ${brandLink()}
         <nav aria-label="Основная навигация">
           <a href="/articles">Все статьи</a>
           <a href="/#early-access">Ранний доступ</a>

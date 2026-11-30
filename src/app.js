@@ -1,5 +1,6 @@
 import http from 'node:http';
 import { readFileSync } from 'node:fs';
+import { FAVICON_LINK, BRAND_STYLES, brandLink } from './branding.js';
 import {
   loadArticles,
   renderArticlePage,
@@ -11,6 +12,7 @@ const DEFAULT_PORT = 8080;
 const DEFAULT_RELEASE_VERSION = 'local';
 const SAFE_RELEASE_VERSION = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 const DISPLAY_FONT = readFileSync(new URL('../assets/Unbounded-Variable.ttf', import.meta.url));
+const LOGO = readFileSync(new URL('../assets/vibehosting-logo.png', import.meta.url));
 const MCP_BRIDGE = readFileSync(new URL('../assets/downloads/vibehosting-mcp.mjs', import.meta.url));
 const EARLY_ACCESS_CLIENT=readFileSync(new URL('./early-access-client.js',import.meta.url));
 
@@ -39,6 +41,12 @@ export function createDemoServer(env = process.env, options = {}) {
 
   return http.createServer((request, response) => {
     const pathname = new URL(request.url ?? '/', 'http://localhost').pathname;
+
+    if (['GET', 'HEAD'].includes(request.method) &&
+        ['/assets/vibehosting-logo.png', '/favicon.png', '/favicon.ico'].includes(pathname)) {
+      send(response, 200, 'image/png', LOGO);
+      return;
+    }
 
     if (request.method === 'GET' && pathname === '/') {
       send(response, 200, 'text/html; charset=utf-8', renderHomePage(releaseVersion, articles));
@@ -97,6 +105,7 @@ function renderHomePage(releaseVersion, articles = []) {
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    ${FAVICON_LINK}
     <meta name="color-scheme" content="light">
     <meta name="description" content="ВайбХостинг публикует приложение из AI-агента: понятный план, явное подтверждение, проверенный адрес и откат.">
     <title>ВайбХостинг — написал, подтвердил, опубликовал</title>
@@ -125,6 +134,7 @@ function renderHomePage(releaseVersion, articles = []) {
       .sheet { width: min(1440px, 100%); margin: 0 auto; overflow: hidden; }
       .topline { display: flex; justify-content: space-between; align-items: center; min-height: 72px; padding: 0 var(--space); border-bottom: 1px solid var(--ink); font-weight: 800; }
       .brand { font-size: 19px; letter-spacing: -.02em; text-decoration: none; }
+      ${BRAND_STYLES}
       .brand, h1, h2, h3, .action { font-family: "Unbounded", sans-serif; }
       .topline nav { display: flex; gap: 24px; align-items: center; font-size: 14px; }
       .topline nav a { text-decoration: none; }
@@ -245,7 +255,7 @@ function renderHomePage(releaseVersion, articles = []) {
   <body>
     <div class="sheet">
       <header class="topline">
-        <a class="brand" href="#top">ВайбХостинг</a>
+        ${brandLink('#top')}
         <nav aria-label="Основная навигация">
           <a href="#how">Как работает</a>
           <a href="#scope">Что умеет</a>
