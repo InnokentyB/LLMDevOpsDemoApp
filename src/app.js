@@ -9,6 +9,7 @@ import {
 } from './articles.js';
 
 const DEFAULT_PORT = 8080;
+const CANONICAL_SITE = 'https://xn--80acbgye4ag1ak4a.xn--p1ai';
 const DEFAULT_RELEASE_VERSION = 'local';
 const SAFE_RELEASE_VERSION = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 const DISPLAY_FONT = readFileSync(new URL('../assets/Unbounded-Variable.ttf', import.meta.url));
@@ -41,6 +42,17 @@ export function createDemoServer(env = process.env, options = {}) {
 
   return http.createServer((request, response) => {
     const pathname = new URL(request.url ?? '/', 'http://localhost').pathname;
+
+    if (request.method === 'GET' && pathname === '/robots.txt') {
+      send(response, 200, 'text/plain; charset=utf-8', `User-agent: *\nAllow: /\nSitemap: ${CANONICAL_SITE}/sitemap.xml\n`);
+      return;
+    }
+    if (request.method === 'GET' && pathname === '/sitemap.xml') {
+      const urls = ['/', '/articles', ...articles.map(article => `/articles/${article.slug}`)];
+      const entries = urls.map(path => `<url><loc>${CANONICAL_SITE}${path}</loc></url>`).join('');
+      send(response, 200, 'application/xml; charset=utf-8', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${entries}</urlset>\n`);
+      return;
+    }
 
     if (['GET', 'HEAD'].includes(request.method) &&
         ['/assets/vibehosting-logo.png', '/favicon.png', '/favicon.ico'].includes(pathname)) {

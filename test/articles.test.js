@@ -65,6 +65,20 @@ test('GET /articles and GET /articles/:slug render article list and full article
   assert.equal(traversalRes.status, 404);
 });
 
+test('robots and sitemap expose exactly the canonical article URLs', async () => {
+  const robots = await request(createDemoServer({}), '/robots.txt');
+  assert.equal(robots.status, 200);
+  assert.match(robots.contentType, /^text\/plain/);
+  assert.match(robots.body, /Sitemap: https:\/\/xn--80acbgye4ag1ak4a\.xn--p1ai\/sitemap\.xml/);
+  const map = await request(createDemoServer({}), '/sitemap.xml');
+  assert.equal(map.status, 200);
+  assert.match(map.contentType, /^application\/xml/);
+  assert.match(map.body, /<urlset xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9">/);
+  for (const article of loadArticles()) assert.ok(map.body.includes(`<loc>https://xn--80acbgye4ag1ak4a.xn--p1ai/articles/${article.slug}</loc>`));
+  assert.equal((map.body.match(/<url>/g) ?? []).length, loadArticles().length + 2);
+  assert.doesNotMatch(map.body, /sslip\.io|\/health/);
+});
+
 test('loadArticles sorts newest-first and escapes HTML/XSS in Markdown', () => {
   const dir = mkdtempSync(join(tmpdir(), 'vh-articles-'));
   try {
