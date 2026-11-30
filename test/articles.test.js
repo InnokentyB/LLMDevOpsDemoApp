@@ -33,7 +33,18 @@ test('GET / renders the Articles section and links to individual articles', asyn
   assert.equal(response.status, 200);
   assert.match(response.body, /id="articles"/);
   assert.match(response.body, /Статьи и заметки/);
-  assert.match(response.body, /href="\/articles\/mcp-deploy-how-it-works"/);
+  assert.match(response.body, /href="\/articles\/[a-z0-9-]+"/);
+});
+
+test('all ten new articles are available through the public article surface', async () => {
+  const slugs = ['kak-razmestit-prilozhenie-posle-ai','kak-razmestit-sait-v-internete','kak-vybrat-hosting','kak-razvernut-prilozhenie','chto-takoe-docker-konteiner','docker-obraz-i-digest','chto-takoe-health-check','sait-rabotaet-prilozhenie-net','kak-poruchit-deploy-ai-agentu','chto-proverit-posle-publikacii'];
+  const index = await request(createDemoServer({}), '/articles');
+  for (const slug of slugs) {
+    assert.ok(index.body.includes(`/articles/${slug}`));
+    const article = await request(createDemoServer({}), `/articles/${slug}`);
+    assert.equal(article.status, 200, slug);
+    assert.match(article.body, /<h1>/);
+  }
 });
 
 test('GET /articles and GET /articles/:slug render article list and full article HTML', async () => {
