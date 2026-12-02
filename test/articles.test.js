@@ -47,6 +47,19 @@ test('all ten new articles are available through the public article surface', as
   }
 });
 
+test('December articles are listed and publicly readable', async () => {
+  const slugs = ['podgotovka-k-pervomu-deploy','port-i-publichny-address','peremennye-okruzheniya-i-sekrety','dannye-konteinera-i-postoyannoe-hranilishche','kak-vybrat-health-endpoint','proverka-pered-obnovleniem-prilozheniya','chto-oznachaet-otkat-prilozheniya','logi-prilozheniya-posle-neudachnogo-zapuska','limity-pamyati-i-cpu-konteinera','kak-bezopasno-peredat-obraz-v-reestr'];
+  const index = await request(createDemoServer({}), '/articles');
+  const sitemap = await request(createDemoServer({}), '/sitemap.xml');
+  for (const slug of slugs) {
+    assert.ok(index.body.includes(`/articles/${slug}`), slug);
+    assert.ok(sitemap.body.includes(`/articles/${slug}`), slug);
+    const article = await request(createDemoServer({}), `/articles/${slug}`);
+    assert.equal(article.status, 200, slug);
+    assert.match(article.body, /<h1>/);
+  }
+});
+
 test('GET /articles and GET /articles/:slug render article list and full article HTML', async () => {
   const indexRes = await request(createDemoServer({}), '/articles');
   assert.equal(indexRes.status, 200);
