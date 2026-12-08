@@ -314,6 +314,7 @@ export function renderArticlePage(article) {
     ${FAVICON_LINK}
     <meta name="color-scheme" content="light">
     <meta name="description" content="${escapeHtml(article.summary)}">
+    <link rel="canonical" href="https://xn--80acbgye4ag1ak4a.xn--p1ai/articles/${escapeHtml(article.slug)}">
     <title>${escapeHtml(article.title)} — ВайбХостинг</title>
     <style>${ARTICLE_PAGE_STYLES}</style>
   </head>
