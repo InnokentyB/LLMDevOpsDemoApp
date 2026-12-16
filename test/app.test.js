@@ -24,18 +24,22 @@ async function request(server, path) {
   }
 }
 
-test('GET / renders the VibeHosting early-access landing and its release version', async () => {
+test('GET / renders the VibeHosting closed beta invitation', async () => {
   const response = await request(createDemoServer({ RELEASE_VERSION: 'workshop-2026.10.10' }), '/');
 
   assert.equal(response.status, 200);
   assert.match(response.contentType, /^text\/html; charset=utf-8$/);
   assert.match(response.body, /ВайбХостинг/);
   assert.match(response.body, /Написал\. Подтвердил\. Опубликовал\./);
-  assert.match(response.body, /Получить ранний доступ/);
+  assert.match(response.body, /Стать бета-тестировщиком/);
+  assert.match(response.body, /Закрытая бета/);
+  assert.match(response.body, /3 места/);
+  assert.match(response.body, /7 дней бесплатно/);
+  assert.ok(response.body.includes('property="og:image" content="https://xn--80acbgye4ag1ak4a.xn--p1ai/assets/closed-beta.png"'));
   assert.match(response.body, /подключаете MCP/i);
   assert.match(response.body, /план/i);
   assert.match(response.body, /публичный адрес/i);
-  assert.match(response.body, /workshop-2026\.10\.10/);
+  assert.doesNotMatch(response.body, /workshop-2026\.10\.10/);
 });
 
 test('landing describes the bounded v1 contract without invented proof', async () => {

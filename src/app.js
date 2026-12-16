@@ -13,6 +13,8 @@ const CANONICAL_SITE = 'https://xn--80acbgye4ag1ak4a.xn--p1ai';
 const DEFAULT_RELEASE_VERSION = 'local';
 const SAFE_RELEASE_VERSION = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 const DISPLAY_FONT = readFileSync(new URL('../assets/Unbounded-Variable.ttf', import.meta.url));
+const LAUNCH = readFileSync(new URL('../assets/launch.webp', import.meta.url));
+const PREVIEW = readFileSync(new URL('../assets/closed-beta.png', import.meta.url));
 const LOGO = readFileSync(new URL('../assets/vibehosting-logo.png', import.meta.url));
 const MCP_BRIDGE = readFileSync(new URL('../assets/downloads/vibehosting-mcp.mjs', import.meta.url));
 const EARLY_ACCESS_CLIENT=readFileSync(new URL('./early-access-client.js',import.meta.url));
@@ -36,7 +38,6 @@ export function readPort(env = process.env) {
 }
 
 export function createDemoServer(env = process.env, options = {}) {
-  const releaseVersion = readReleaseVersion(env);
   const articles = loadArticles(options.articlesDir);
   const articlesBySlug = new Map(articles.map((article) => [article.slug, article]));
 
@@ -60,8 +61,17 @@ export function createDemoServer(env = process.env, options = {}) {
       return;
     }
 
+    if (['GET', 'HEAD'].includes(request.method) && pathname === '/assets/launch.webp') {
+      send(response, 200, 'image/webp', LAUNCH);
+      return;
+    }
+    if (['GET', 'HEAD'].includes(request.method) && pathname === '/assets/closed-beta.png') {
+      send(response, 200, 'image/png', PREVIEW);
+      return;
+    }
+
     if (request.method === 'GET' && pathname === '/') {
-      send(response, 200, 'text/html; charset=utf-8', renderHomePage(releaseVersion, articles));
+      send(response, 200, 'text/html; charset=utf-8', renderHomePage(articles));
       return;
     }
     if (request.method === 'GET' && (pathname === '/articles' || pathname === '/articles/')) {
@@ -111,7 +121,7 @@ function send(response, statusCode, contentType, body) {
   response.end(body);
 }
 
-function renderHomePage(releaseVersion, articles = []) {
+function renderHomePage(articles = []) {
   return `<!doctype html>
 <html lang="ru">
   <head>
@@ -119,8 +129,18 @@ function renderHomePage(releaseVersion, articles = []) {
     <meta name="viewport" content="width=device-width, initial-scale=1">
     ${FAVICON_LINK}
     <meta name="color-scheme" content="light">
-    <meta name="description" content="ВайбХостинг публикует приложение из AI-агента: понятный план, явное подтверждение, проверенный адрес и откат.">
-    <title>ВайбХостинг — написал, подтвердил, опубликовал</title>
+    <title>ВайбХостинг — закрытая бета хостинга для проектов с ИИ</title>
+    <link rel="canonical" href="${CANONICAL_SITE}/">
+    <meta name="description" content="Опубликуйте приложение из диалога с AI-агентом. Проверьте план и подтвердите запуск. В закрытой бете один проект на 7 дней бесплатно.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="${CANONICAL_SITE}/">
+    <meta property="og:title" content="ВайбХостинг — закрытая бета">
+    <meta property="og:description" content="Написал. Подтвердил. Опубликовал. Запустите один проект через AI-агента на 7 дней бесплатно.">
+    <meta property="og:image" content="${CANONICAL_SITE}/assets/closed-beta.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="675">
+    <meta property="og:image:alt" content="ВайбХостинг. Закрытая бета · 3 места. Запустите проект через AI-агента.">
+    <meta name="twitter:card" content="summary_large_image">
     <style>
       @font-face { font-family: "Unbounded"; src: url("/assets/unbounded.ttf") format("truetype"); font-style: normal; font-weight: 200 900; font-display: swap; }
       :root {
@@ -152,23 +172,24 @@ function renderHomePage(releaseVersion, articles = []) {
       .topline nav a { text-decoration: none; }
       .status { display: inline-flex; gap: 8px; align-items: center; font-variant-numeric: tabular-nums; }
       .status::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #258a4b; }
-      .hero { position: relative; min-height: 790px; padding: clamp(58px, 8vw, 118px) var(--space) 70px; border-bottom: 1px solid var(--ink); isolation: isolate; }
-      .hero::before { content: ""; position: absolute; z-index: -2; inset: 0 0 auto auto; width: 44%; height: 68%; background-color: var(--red); background-image: radial-gradient(rgba(23,23,23,.3) 1px, transparent 1.5px); background-size: 8px 8px; clip-path: polygon(16% 0, 100% 0, 100% 100%, 0 78%); }
-      .hero::after { content: ""; position: absolute; z-index: -1; width: 46%; aspect-ratio: 1.45; right: 5%; top: 28%; background: var(--blue); mix-blend-mode: multiply; transform: rotate(-7deg); }
-      h1 { max-width: 1180px; margin: 0; font-size: clamp(60px, 9vw, 132px); line-height: .84; letter-spacing: -.04em; font-weight: 900; text-wrap: balance; }
-      h1 span { display: table; margin-left: clamp(0px, 8vw, 120px); padding: .08em .08em .16em; color: var(--blue); background: var(--paper); }
-      .hero-copy { position: relative; z-index: 2; width: min(640px, 70%); margin: 74px 0 0 clamp(0px, 25vw, 380px); padding: 26px 28px 30px; background: var(--paper); border-top: 3px solid var(--ink); border-bottom: 1px solid var(--ink); }
-      .hero-copy p { margin: 0 0 26px; font-size: clamp(20px, 2.3vw, 32px); line-height: 1.22; letter-spacing: -.02em; }
+      .hero { display: grid; grid-template-columns: 58% 42%; position: relative; isolation: isolate; padding: clamp(42px, 5vw, 72px) var(--space); border-bottom: 1px solid var(--ink); }
+      .launch { grid-column: 2; grid-row: 1 / 3; align-self: center; }
+      .launch::before, .launch::after { content: ""; position: absolute; z-index: -1; right: 0; }
+      .launch::before { top: 0; width: 35%; height: 75%; background: radial-gradient(#17171744 1px, transparent 1.5px) 0 0 / 8px 8px, var(--red); clip-path: polygon(25% 0,100% 0,100% 100%,0 80%); }
+      .launch::after { top: 32%; width: 40%; height: 46%; background: var(--blue); mix-blend-mode: multiply; clip-path: polygon(0 18%,100% 0,100% 82%,6% 100%); }
+      .launch img { display: block; width: 100%; height: auto; }
+      h1 { margin: 0; font-size: min(5.85vw, 84px); line-height: .98; letter-spacing: -.045em; font-weight: 900; }
+      h1 span { color: var(--blue); }
+      .hero-copy { margin-top: clamp(24px, 3vw, 44px); max-width: 550px; }
+      .hero-copy p { margin: 0 0 18px; font-size: clamp(19px, 1.75vw, 26px); line-height: 1.3; letter-spacing: -.02em; }
+      .hero-copy .terms { font-size: clamp(15px, 1.25vw, 18px); font-weight: 700; }
       .action { display: inline-flex; align-items: center; min-height: 52px; padding: 0 20px; border: 2px solid var(--ink); background: var(--ink); color: var(--paper); text-decoration: none; font-weight: 850; transition: transform .18s ease-out, background .18s ease-out, color .18s ease-out; }
       .action:hover { transform: translateY(-3px); background: var(--blue); }
-      .proof-marks { position: absolute; left: var(--space); bottom: 24px; display: flex; gap: 18px; align-items: center; font: 700 11px/1 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .08em; text-transform: uppercase; }
-      .crosshair { width: 22px; height: 22px; border: 1px solid var(--ink); border-radius: 50%; position: relative; }
-      .crosshair::before, .crosshair::after { content: ""; position: absolute; background: var(--ink); }
-      .crosshair::before { left: 10px; top: -5px; width: 1px; height: 30px; }
-      .crosshair::after { left: -5px; top: 10px; width: 30px; height: 1px; }
-      .mechanism { display: grid; grid-template-columns: .72fr 1.28fr; min-height: 720px; border-bottom: 1px solid var(--ink); }
+      .mechanism { display: grid; grid-template-columns: 48% 52%; min-height: 720px; border-bottom: 1px solid var(--ink); }
       .section-copy { padding: 78px var(--space); border-right: 1px solid var(--ink); }
       h2 { max-width: 780px; margin: 0 0 28px; font-size: clamp(46px, 7vw, 96px); line-height: .92; letter-spacing: -.04em; }
+      .section-copy h2 { font-size: min(4.5vw, 64px); }
+      .turn p, .confirm, .boundary li { overflow-wrap: anywhere; }
       .section-copy > p { max-width: 52ch; margin: 0; color: var(--muted); font-size: 19px; line-height: 1.55; }
       .conversation { display: flex; flex-direction: column; justify-content: center; gap: 0; padding: 58px var(--space); background: var(--ink); color: var(--paper); }
       .turn { display: grid; grid-template-columns: 110px 1fr; gap: 22px; padding: 24px 0; border-top: 1px solid rgba(243,234,214,.3); }
@@ -212,6 +233,7 @@ function renderHomePage(releaseVersion, articles = []) {
       .early { display: grid; grid-template-columns: 1.2fr .8fr; min-height: 540px; }
       .early-main { padding: 90px var(--space); }
       .early h2 { margin-bottom: 34px; }
+      .early-main summary { font-size: 18px; font-weight: bold; cursor: pointer; }
       .early-main p { max-width: 56ch; color: var(--muted); font-size: 19px; line-height: 1.55; }
       .early-side { display: flex; flex-direction: column; justify-content: space-between; padding: 40px var(--space); border-left: 1px solid var(--ink); background-color: rgba(239,77,54,.08); background-image: radial-gradient(rgba(23,23,23,.32) 1px, transparent 1.5px); background-size: 10px 10px; }
       .early-side .action { align-self: flex-start; font-size: 18px; }
@@ -230,16 +252,17 @@ function renderHomePage(releaseVersion, articles = []) {
       .request-status { font-size: 18px; line-height: 1.5; margin: 18px 0 0; }
       .request-status[data-state="error"] { color: #8b2418; }
       .request-status[data-state="success"] { border-top: 2px solid var(--ink); padding-top: 20px; }
-      .release { font: 700 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; text-transform: uppercase; letter-spacing: .06em; }
       footer { display: flex; justify-content: space-between; gap: 28px; padding: 24px var(--space); border-top: 1px solid var(--ink); font-size: 13px; }
       @media (max-width: 820px) {
         .topline nav a:not(.status) { display: none; }
-        .hero { min-height: 720px; }
-        .hero::before { width: 62%; height: 48%; }
-        .hero::after { width: 62%; top: 33%; right: -12%; }
-        h1 { font-size: clamp(54px, 13vw, 92px); }
-        h1 span { margin-left: 0; }
-        .hero-copy { width: min(590px, 94%); margin: 210px 0 0; }
+        .hero { display: block; padding-block: 32px; }
+        h1 { font-size: min(9.6vw, 72px); }
+        .launch { position: relative; margin: 16px calc(-1 * var(--space)) 0; }
+        .launch img { width: min(67%, 360px); margin: auto; }
+        .launch::before { width: 70%; }
+        .launch::after { width: 90%; }
+        .hero-copy { max-width: none; }
+        .section-copy h2 { font-size: min(8vw, 56px); }
         .mechanism, .boundary, .early { grid-template-columns: 1fr; }
         .section-copy { border-right: 0; border-bottom: 1px solid var(--ink); }
         .steps, .article-grid { grid-template-columns: 1fr; }
@@ -249,11 +272,11 @@ function renderHomePage(releaseVersion, articles = []) {
       @media (max-width: 520px) {
         .topline { min-height: 60px; }
         .topline nav { gap: 10px; }
-        .status { font-size: 0; }
-        .hero { min-height: 680px; padding-top: 54px; }
-        h1 { max-width: 100%; font-size: 9.5vw; line-height: .88; }
-        .hero-copy { width: 100%; margin-top: 190px; padding: 20px 0 24px; }
-        .proof-marks { display: none; }
+        .status { font-size: 12px; gap: 5px; }
+        .brand { font-size: clamp(12px, 3.8vw, 15px); gap: 4px; }
+        .brand img { width: 30px; height: 30px; }
+        .hero-copy .action { width: 100%; padding-inline: 5px; justify-content: center; font-size: clamp(13px, 3.8vw, 16px); }
+        h2, .boundary h2 { font-size: 8vw; }
         .turn { grid-template-columns: 1fr; gap: 8px; }
         .section-copy, .conversation, .path, .boundary > div, .early-main { padding-top: 60px; padding-bottom: 64px; }
         footer { flex-direction: column; }
@@ -272,17 +295,18 @@ function renderHomePage(releaseVersion, articles = []) {
           <a href="#how">Как работает</a>
           <a href="#scope">Что умеет</a>
           <a href="#articles">Статьи</a>
-          <a class="status" href="#early-access">ранний доступ</a>
+          <a class="status" href="#early-access">Закрытая бета</a>
         </nav>
       </header>
       <main id="top">
         <section class="hero" aria-labelledby="hero-title">
-          <h1 id="hero-title">Написал.<span>Опубликовал.</span></h1>
+          <h1 id="hero-title">Написал.<br>Подтвердил.<br><span>Опубликовал.</span></h1>
+          <div class="launch"><img src="/assets/launch.webp" width="1482" height="1062" alt=""></div>
           <div class="hero-copy">
-            <p>Подключаете MCP к AI-агенту. Получаете понятный план. Подтверждаете — и забираете работающий публичный адрес.</p>
-            <a class="action" href="#early-access">Получить ранний доступ</a>
+            <p>Создаёте приложение с помощью ИИ? Опубликуйте его прямо из диалога с AI-агентом. Настраивать сервер не нужно.</p>
+            <p class="terms">В группе 3 места. Один проект на 7 дней бесплатно.<br>Публичный HTTPS-адрес.</p>
+            <a class="action" href="#early-access">Стать бета-тестировщиком</a>
           </div>
-          <div class="proof-marks" aria-hidden="true"><span class="crosshair"></span><span>Написал. Подтвердил. Опубликовал.</span><span>proof / 001</span></div>
         </section>
 
         <section class="mechanism" id="how" aria-labelledby="mechanism-title">
@@ -322,13 +346,14 @@ ${renderArticlesSection(articles)}
 
         <section class="early" id="early-access" aria-labelledby="early-title">
           <div class="early-main">
-            <h2 id="early-title">Получить ранний доступ.</h2>
-            <p>Оставьте заявку — напишем вам и обсудим, как развернуть ваш проект. Открываем доступ небольшими группами и сначала проверяем сервис вместе с авторами приложений.</p>
-            <p>Для первой попытки понадобится одноразовое приглашение, публичный Git-репозиторий, готовый публичный образ в GHCR и health endpoint. Регистрация — через MCP, без сайта. Пилот: один проект, 256 МБ памяти и 0,5 CPU на аккаунт; доступ на семь дней.</p>
-            <p><a href="/downloads/vibehosting-mcp.mjs" download>Скачать MCP-клиент</a> · Нужен Node.js 24. <a href="https://github.com/InnokentyB/LLMDevOpsDemoApp#подключение-mcp-для-участников">Инструкция подключения</a></p>
+            <h2 id="early-title">Заявка на закрытую бету.</h2>
+            <p>В первой группе 3 места. Оставьте заявку, и мы напишем вам на почту, чтобы обсудить проект. Приглашение отправим отдельно, если проект подходит и есть место.</p>
+            <details><summary>Что понадобится для запуска?</summary>
+              <p>Вы подключаете MCP к AI-агенту и используете одноразовое приглашение для регистрации. Для запуска нужны публичный Git-репозиторий, готовый публичный образ в GHCR и health endpoint. На 7 дней бесплатно даём один проект с 256 МБ памяти и 0,5 CPU. После запуска вы получите публичный адрес по HTTPS.</p>
+              <p><a href="/downloads/vibehosting-mcp.mjs" download>Скачать MCP-клиент</a> · Нужен Node.js 24. <a href="https://github.com/InnokentyB/LLMDevOpsDemoApp#подключение-mcp-для-участников">Инструкция подключения</a></p>
+            </details>
           </div>
           <div class="early-side">
-            <span class="release">release ${releaseVersion}<br>вайбхостинг.рф</span>
             <form id="early-access-form" class="request-form">
               <label for="request-name">Как вас зовут<input id="request-name" name="name" autocomplete="name" maxlength="120" required></label>
               <label for="request-email">Email для ответа<input id="request-email" name="email" type="email" autocomplete="email" maxlength="254" required></label>
