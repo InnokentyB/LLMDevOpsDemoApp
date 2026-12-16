@@ -8,7 +8,7 @@ COPY --chown=node:node package.json server.js ./
 COPY --chown=node:node src ./src
 COPY --chown=node:node assets ./assets
 
-USER node
+USER 1000:1000
 EXPOSE 8080
 
 CMD ["node", "server.js"]

@@ -2,7 +2,7 @@ name: Publish immutable demo image
 
 on:
   push:
-    branches: [main]
+    branches: [codex/beta-p6-uid-20261216]
   workflow_dispatch:
 
 permissions:
