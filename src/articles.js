@@ -316,6 +316,8 @@ export function renderArticlePage(article) {
     <meta name="description" content="${escapeHtml(article.summary)}">
     <link rel="canonical" href="https://xn--80acbgye4ag1ak4a.xn--p1ai/articles/${escapeHtml(article.slug)}">
     <title>${escapeHtml(article.title)} — ВайбХостинг</title>
+    <link rel="stylesheet" href="/assets/opt-in.css">
+    <script defer src="/assets/opt-in.js" data-ga="G-FND7L1RSN3" data-ym="115145045"></script>
     <style>${ARTICLE_PAGE_STYLES}</style>
   </head>
   <body>

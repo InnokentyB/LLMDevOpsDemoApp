@@ -1,0 +1,7 @@
+#opt-panel { position:fixed; z-index:999; inset:auto 12px 12px; max-width:32rem; padding:16px; max-height:55vh; overflow:auto; background:white; color:#152436; border:1px solid #53666b; border-radius:12px; font:16px/1.45 system-ui }
+#opt-panel[hidden]{display:none}
+#opt-panel a {color:#135786;text-decoration:underline}
+#opt-panel button, #opt-settings { font:16px system-ui; padding:12px; margin:4px; background:#173d49; color:white; border:0; border-radius:6px; cursor:pointer }
+
+#opt-panel p{font:inherit;color:inherit;margin:8px 0}
+#opt-panel{box-sizing:border-box}

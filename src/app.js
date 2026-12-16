@@ -18,6 +18,10 @@ const PREVIEW = readFileSync(new URL('../assets/closed-beta.png', import.meta.ur
 const LOGO = readFileSync(new URL('../assets/vibehosting-logo.png', import.meta.url));
 const MCP_BRIDGE = readFileSync(new URL('../assets/downloads/vibehosting-mcp.mjs', import.meta.url));
 const EARLY_ACCESS_CLIENT=readFileSync(new URL('./early-access-client.js',import.meta.url));
+const optInAssets = new Map([
+  ['/assets/opt-in.js', ['application/javascript', readFileSync(new URL('../assets/opt-in.js', import.meta.url))]],
+  ['/assets/opt-in.css', ['text/css', readFileSync(new URL('../assets/opt-in.css', import.meta.url))]],
+]);
 
 export function readReleaseVersion(env = process.env) {
   const candidate = env.RELEASE_VERSION?.trim();
@@ -44,6 +48,11 @@ export function createDemoServer(env = process.env, options = {}) {
   return http.createServer((request, response) => {
     const pathname = new URL(request.url ?? '/', 'http://localhost').pathname;
 
+    if (['GET', 'HEAD'].includes(request.method) && optInAssets.has(pathname)) {
+      const [type, body] = optInAssets.get(pathname);
+      send(response, 200, type + '; charset=utf-8', body);
+      return;
+    }
     if (request.method === 'GET' && pathname === '/robots.txt') {
       send(response, 200, 'text/plain; charset=utf-8', `User-agent: *\nAllow: /\nSitemap: ${CANONICAL_SITE}/sitemap.xml\n`);
       return;

@@ -7,6 +7,18 @@ import test from 'node:test';
 import { createDemoServer } from '../src/app.js';
 import { loadArticles, renderMarkdown } from '../src/articles.js';
 
+test('only article detail pages include the consent loader', async () => {
+  for (const path of ['/', '/articles', '/missing']) {
+    assert.doesNotMatch((await request(createDemoServer(), path)).body, /opt-in\.js|G-FND7L1RSN3|115145045/);
+  }
+  const article = await request(createDemoServer(), '/articles/docker-obraz-i-digest');
+  assert.equal(article.body.match(/opt-in\.js/g)?.length, 1);
+  assert.match(article.body, /data-ga="G-FND7L1RSN3" data-ym="115145045"/);
+  for (const ext of ['css', 'js']) {
+    assert.equal((await request(createDemoServer(), '/assets/opt-in.' + ext)).status, 200);
+  }
+});
+
 async function request(server, path) {
   await new Promise((resolve, reject) => {
     server.once('error', reject);
