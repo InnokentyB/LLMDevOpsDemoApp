@@ -13,7 +13,7 @@ test('the container listens on 8080 and drops root privileges', async () => {
   const dockerfile = await readFile(new URL('../Dockerfile', import.meta.url), 'utf8');
 
   assert.match(dockerfile, /^EXPOSE 8080$/m);
-  assert.match(dockerfile, /^USER node$/m);
+  assert.match(dockerfile, /^USER 1000:1000$/m);
   assert.match(dockerfile, /^FROM node:24-alpine@sha256:[a-f0-9]{64}$/m);
   assert.doesNotMatch(dockerfile, /npm (?:ci|install)/);
 });
