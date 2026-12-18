@@ -122,3 +122,19 @@ test('loadArticles sorts newest-first and escapes HTML/XSS in Markdown', () => {
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('Image diagnosis links lead to the release, rollback and network checks', async () => {
+  const links = {
+    'docker-obraz-i-digest': ['chto-oznachaet-otkat-prilozheniya', 'chto-proverit-posle-publikacii'],
+    'chto-proverit-posle-publikacii': ['docker-obraz-i-digest', 'adres-proslushivaniya-v-konteynere'],
+    'adres-proslushivaniya-v-konteynere': ['docker-obraz-i-digest'],
+  };
+  for (const [slug, targets] of Object.entries(links)) {
+    const { body } = await request(createDemoServer(), '/articles/' + slug);
+    const prose = body.split('class="prose"')[1]?.split('</article>')[0] ?? '';
+    for (const target of targets) {
+      assert.ok(prose.includes('href="/articles/' + target + '"'), slug + ' → ' + target);
+      assert.equal((await request(createDemoServer(), '/articles/' + target)).status, 200);
+    }
+  }
+});

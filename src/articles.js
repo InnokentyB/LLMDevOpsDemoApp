@@ -259,6 +259,8 @@ const ARTICLE_PAGE_STYLES = `
       .article-more:hover { color: var(--blue); }
       footer { display: flex; justify-content: space-between; gap: 28px; padding: 24px var(--space); border-top: 1px solid var(--ink); font-size: 13px; }
       @media (max-width: 820px) {
+        h1 { font-size: clamp(24px, 7.8vw, 34px); overflow-wrap: anywhere; }
+        .prose { overflow-wrap: anywhere; }
         .article-grid { grid-template-columns: 1fr; }
         .article-card, .article-card + .article-card { padding-left: 0; padding-right: 0; border-left: 0; }
         footer { flex-direction: column; }
