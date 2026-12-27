@@ -100,7 +100,7 @@ test('robots and sitemap expose exactly the canonical article URLs', async () =>
   assert.match(map.contentType, /^application\/xml/);
   assert.match(map.body, /<urlset xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9">/);
   for (const article of loadArticles()) assert.ok(map.body.includes(`<loc>https://xn--80acbgye4ag1ak4a.xn--p1ai/articles/${article.slug}</loc>`));
-  assert.equal((map.body.match(/<url>/g) ?? []).length, loadArticles().length + 2);
+  assert.equal((map.body.match(/<url>/g) ?? []).length, loadArticles().length + 5);
   assert.doesNotMatch(map.body, /sslip\.io|\/health/);
 });
 

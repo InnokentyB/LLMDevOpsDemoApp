@@ -133,8 +133,13 @@ export function parseArticleFile(slug, rawContent) {
     throw new Error(`Article ${slug} must declare title and YYYY-MM-DD date.`);
   }
 
-  const bodyMarkdown = match[2].trim();
+  let bodyMarkdown = match[2].trim();
   const summary = meta.summary || bodyMarkdown.split('\n\n')[0].replace(/[#>*`[\]]/g, '').slice(0, 180);
+  // The lead already displays this exact text. Keep every following word and
+  // leave the original Markdown intact; do not infer semantic duplicates.
+  if (bodyMarkdown.startsWith(summary) && /^[\s.!?…]|$/.test(bodyMarkdown.slice(summary.length, summary.length + 1))) {
+    bodyMarkdown = bodyMarkdown.slice(summary.length).trimStart();
+  }
   const tag = meta.tag || 'Заметка';
 
   return Object.freeze({
@@ -203,7 +208,7 @@ export function renderArticlesSection(articles) {
         </section>`;
 }
 
-const ARTICLE_PAGE_STYLES = `
+export const ARTICLE_PAGE_STYLES = `
       @font-face { font-family: "Unbounded"; src: url("/assets/unbounded.ttf") format("truetype"); font-style: normal; font-weight: 200 900; font-display: swap; }
       :root {
         --paper: #f3ead6;
@@ -299,6 +304,7 @@ export function renderArticlesIndexPage(articles) {
         <a class="back" href="/">← На главную</a>
         <h1>Статьи и заметки.</h1>
         <p class="lead">Короткие разборы о том, как устроена публикация приложений из AI-агента через MCP.</p>
+        <p><a href="/deploy-from-github">Публикация из GitHub</a> · <a href="/mcp-hosting">Подключение MCP</a> · <a href="/examples">Проверенный пример</a></p>
         <div class="article-grid">${cards || '<p>Пока статей нет.</p>'}</div>
       </main>
       <footer><span>ВайбХостинг — MCP-native публикация приложений.</span><span>Написал. Подтвердил. Опубликовал.</span></footer>
@@ -338,10 +344,18 @@ export function renderArticlePage(article) {
         <p class="lead">${escapeHtml(article.summary)}</p>
         <article class="prose">
 ${article.bodyHtml}
+${productContext(article)}
         </article>
       </main>
       <footer><span>ВайбХостинг — MCP-native публикация приложений.</span><span>Написал. Подтвердил. Опубликовал.</span></footer>
     </div>
   </body>
 </html>`;
+}
+
+function productContext(article) {
+  const text = `${article.title} ${article.slug} ${article.summary}`;
+  if (/MCP|агент/i.test(text)) return '<aside><h2>Публикация через агента</h2><p><a href="/mcp-hosting">Как подключить MCP и подтвердить план</a>. <a href="/examples">Пример проверенного выпуска</a>.</p></aside>';
+  if (/Docker|GHCR|GitHub|digest|депло|релиз|откат|публикаци|сборк|контейнер/i.test(text)) return '<aside><h2>От сборки к публичному адресу</h2><p><a href="/deploy-from-github">Что подготовить в GitHub перед публикацией</a>. <a href="/examples">Как проверить результат выпуска</a>.</p></aside>';
+  return '';
 }

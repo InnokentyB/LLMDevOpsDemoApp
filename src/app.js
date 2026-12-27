@@ -1,4 +1,5 @@
 import http from 'node:http';
+import {PRODUCT_PATHS, PRODUCT_ALIASES, renderProductPage} from './product-pages.js';
 import { readFileSync } from 'node:fs';
 import { FAVICON_LINK, BRAND_STYLES, brandLink } from './branding.js';
 import {
@@ -58,7 +59,7 @@ export function createDemoServer(env = process.env, options = {}) {
       return;
     }
     if (request.method === 'GET' && pathname === '/sitemap.xml') {
-      const urls = ['/', '/articles', ...articles.map(article => `/articles/${article.slug}`)];
+      const urls = ['/', '/articles', ...PRODUCT_PATHS, ...articles.map(article => `/articles/${article.slug}`)];
       const entries = urls.map(path => `<url><loc>${CANONICAL_SITE}${path}</loc></url>`).join('');
       send(response, 200, 'application/xml; charset=utf-8', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${entries}</urlset>\n`);
       return;
@@ -79,6 +80,15 @@ export function createDemoServer(env = process.env, options = {}) {
       return;
     }
 
+    if (request.method === 'GET' && PRODUCT_ALIASES.has(pathname)) {
+      response.writeHead(308, {'Location': '/', 'Cache-Control': 'no-store'});
+      response.end();
+      return;
+    }
+    if (request.method === 'GET' && PRODUCT_PATHS.includes(pathname)) {
+      send(response, 200, 'text/html; charset=utf-8', renderProductPage(pathname));
+      return;
+    }
     if (request.method === 'GET' && pathname === '/') {
       send(response, 200, 'text/html; charset=utf-8', renderHomePage(articles));
       return;
@@ -294,6 +304,8 @@ function renderHomePage(articles = []) {
         :root { scroll-behavior: auto; }
         *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
       }
+      h1.product-heading { max-width: 24ch; font-size: clamp(30px, 4.4vw, 64px); line-height: 1.12; overflow-wrap: break-word; }
+      .hero-copy .action { margin: 0 8px 12px 0; }
     </style>
   </head>
   <body>
@@ -309,12 +321,14 @@ function renderHomePage(articles = []) {
       </header>
       <main id="top">
         <section class="hero" aria-labelledby="hero-title">
-          <h1 id="hero-title">Написал.<br>Подтвердил.<br><span>Опубликовал.</span></h1>
+          <h1 id="hero-title" class="product-heading">Хостинг для приложений,<br>созданных с помощью ИИ</h1>
           <div class="launch"><img src="/assets/launch.webp" width="1482" height="1062" alt=""></div>
           <div class="hero-copy">
             <p>Создаёте приложение с помощью ИИ? Опубликуйте его прямо из диалога с AI-агентом. Настраивать сервер не нужно.</p>
-            <p class="terms">В группе 3 места. Один проект на 7 дней бесплатно.<br>Публичный HTTPS-адрес.</p>
+            <p>Написал. Подтвердил. Опубликовал.</p>
+            <p class="terms">Закрытая бета: первая группа — до 3 участников. Один проект на 7 дней бесплатно по приглашению.<br>Публичный HTTPS-адрес.</p>
             <a class="action" href="#early-access">Стать бета-тестировщиком</a>
+            <a class="action" href="/examples">Посмотреть пример</a>
           </div>
         </section>
 
@@ -327,8 +341,8 @@ function renderHomePage(articles = []) {
             <div class="turn"><span class="speaker">Вы</span><p>Опубликуй этот проект.</p></div>
             <div class="turn"><span class="speaker">ВайбХостинг</span><p>Нашёл stateless HTTP-приложение: корневой <code>Dockerfile</code>, порт 8080, <code>/health</code>. Подготовил изолированный релиз.</p></div>
             <div class="turn"><span class="speaker">План</span><p>Загрузить готовый образ по неизменяемому digest → запустить контейнер → проверить health check и HTTPS → сохранить предыдущую версию для отката.</p></div>
-            <div class="turn"><span class="speaker">Подтверждение</span><p>Выполнить только этот план.<br><span class="confirm">DEPLOY plan_0123456789abcdef</span></p></div>
-            <div class="turn"><span class="speaker">Результат</span><p>Готово. Приложение отвечает по публичному адресу, проверка прошла.</p></div>
+            <div class="turn"><span class="speaker">Подтверждение</span><p>Выполнить только этот план. Агент получает точную фразу из актуального плана.</p></div>
+            <div class="turn"><span class="speaker">Результат</span><p><a href="/examples">Проверенный пример: выпуск этого сайта через MCP</a>. Сокращённый пересказ шагов, не дословная переписка.</p></div>
           </div>
         </section>
 
@@ -356,7 +370,7 @@ ${renderArticlesSection(articles)}
         <section class="early" id="early-access" aria-labelledby="early-title">
           <div class="early-main">
             <h2 id="early-title">Заявка на закрытую бету.</h2>
-            <p>В первой группе 3 места. Оставьте заявку, и мы напишем вам на почту, чтобы обсудить проект. Приглашение отправим отдельно, если проект подходит и есть место.</p>
+            <p>Первая группа — до 3 участников. Оставьте заявку, и мы напишем вам на почту, чтобы обсудить проект. Приглашение отправим отдельно, если проект подходит и есть место. Это не счётчик свободных мест.</p>
             <details><summary>Что понадобится для запуска?</summary>
               <p>Вы подключаете MCP к AI-агенту и используете одноразовое приглашение для регистрации. Для запуска нужны публичный Git-репозиторий, готовый публичный образ в GHCR и health endpoint. На 7 дней бесплатно даём один проект с 256 МБ памяти и 0,5 CPU. После запуска вы получите публичный адрес по HTTPS.</p>
               <p><a href="/downloads/vibehosting-mcp.mjs" download>Скачать MCP-клиент</a> · Нужен Node.js 24. <a href="https://github.com/InnokentyB/LLMDevOpsDemoApp#подключение-mcp-для-участников">Инструкция подключения</a></p>

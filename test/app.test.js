@@ -33,7 +33,7 @@ test('GET / renders the VibeHosting closed beta invitation', async () => {
   assert.match(response.body, /Написал\. Подтвердил\. Опубликовал\./);
   assert.match(response.body, /Стать бета-тестировщиком/);
   assert.match(response.body, /Закрытая бета/);
-  assert.match(response.body, /3 места/);
+  assert.match(response.body, /до 3 участников/);
   assert.match(response.body, /7 дней бесплатно/);
   assert.ok(response.body.includes('property="og:image" content="https://xn--80acbgye4ag1ak4a.xn--p1ai/assets/closed-beta.png"'));
   assert.match(response.body, /подключаете MCP/i);
