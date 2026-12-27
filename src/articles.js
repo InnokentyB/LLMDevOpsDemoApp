@@ -289,6 +289,7 @@ export function renderArticlesIndexPage(articles) {
     <meta name="color-scheme" content="light">
     <meta name="description" content="Статьи и заметки ВайбХостинга о публикации приложений из AI-агента через MCP.">
     <title>Статьи — ВайбХостинг</title>
+    <link rel="canonical" href="https://xn--80acbgye4ag1ak4a.xn--p1ai/articles">
     <style>${ARTICLE_PAGE_STYLES}</style>
   </head>
   <body>
