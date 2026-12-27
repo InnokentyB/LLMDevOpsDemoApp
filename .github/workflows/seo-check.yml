@@ -17,9 +17,21 @@ jobs:
           node-version: 24
       - run: npm test
       - run: node scripts/seo-browser-check.mjs
+      - name: Verify the already released public site without sending a real form
+        if: github.event_name == 'push'
+        run: node scripts/seo-browser-check.mjs
+        env:
+          SEO_BASE_URL: https://xn--80acbgye4ag1ak4a.xn--p1ai
+          SEO_ARTIFACTS: seo-public-evidence
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: seo-browser-evidence
           path: seo-browser-evidence/
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: always() && github.event_name == 'push'
+        with:
+          name: seo-public-evidence
+          path: seo-public-evidence/
           retention-days: 7
