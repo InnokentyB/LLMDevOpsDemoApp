@@ -74,3 +74,23 @@ and bounded resources.
 The checked-in manifest names the repository and branch. LLMDevOps resolves and
 records the exact immutable Git commit in the deployment profile and plan; a
 manifest cannot truthfully contain the SHA of the commit that contains itself.
+
+## Container checks and local preview
+
+On Tower run project commands only in Docker:
+
+```sh
+docker compose build
+docker compose --profile checks build checks
+docker compose --profile checks run --rm checks
+docker compose up -d site
+docker compose exec site node -e "fetch('http://127.0.0.1:8080/health').then(r=>console.log(r.status))"
+docker compose logs site
+docker compose stop site
+docker compose down
+```
+
+Preview: http://127.0.0.1:18097. No volumes are deleted. Sandboxed Chrome acceptance
+runs in the existing hosted CI environment and saves screenshots and a JSON report.
+The browser check intercepts synthetic form submissions; it does not prove real CRM
+or invitation delivery. A successful form receipt is explicitly not account activation.

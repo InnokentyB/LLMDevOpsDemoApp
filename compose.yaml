@@ -1,0 +1,26 @@
+name: vh-site-local
+x-limits: &limits
+  user: node
+  init: true
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  cpus: 0.5
+  mem_limit: 256m
+  pids_limit: 96
+  logging:
+    driver: json-file
+    options: {max-size: 5m, max-file: '2'}
+services:
+  site:
+    <<: *limits
+    build: .
+    ports: ['127.0.0.1:18097:8080']
+  checks:
+    <<: *limits
+    profiles: [checks]
+    build:
+      context: .
+      dockerfile: Dockerfile.checks
+    network_mode: none
+    tmpfs: ['/tmp:rw,nosuid,nodev,size=32m,mode=1777']

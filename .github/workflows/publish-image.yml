@@ -22,6 +22,15 @@ jobs:
         with:
           node-version: 24
       - run: npm test
+      - name: Verify SEO pages and consent form in sandboxed Chrome
+        run: node scripts/seo-browser-check.mjs
+      - name: Save browser evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: seo-browser-evidence
+          path: seo-browser-evidence/
+          retention-days: 7
       - name: Verify the packaged application starts
         run: |
           docker build -t vibehosting-smoke .
