@@ -1,11 +1,20 @@
 const form=document.querySelector('#early-access-form');
 const status=document.querySelector('#request-status');
 const button=form.querySelector('button[type="submit"]');
+// Carry only an explicit finite internal path, never a raw URL or referrer.
+const sourceValues=new URLSearchParams(location.search).getAll('from_page');
+const sourcePath=sourceValues.length===1 && (form.dataset.entryPaths||'').split('|').includes(sourceValues[0]) ? sourceValues[0] : '';
+const sourceSuffix=sourcePath?'\n\nСтраница обращения: '+sourcePath:'';
+if(sourcePath){
+  const hint=document.querySelector('#request-source');
+  hint.hidden=false;hint.textContent='Вместе с заявкой передадим в CRM адрес страницы, из которой вы перешли: '+sourcePath;
+  form.querySelector('textarea[name="message"]').maxLength=2000-sourceSuffix.length;
+}
 let pending=false,submission=null;
 form.addEventListener('submit',async(event)=>{
   event.preventDefault();if(pending||!form.reportValidity())return;
   const data=new FormData(form);
-  const details={name:String(data.get('name')||'').trim(),email:String(data.get('email')||'').trim(),message:String(data.get('message')||'').trim(),website:String(data.get('website')||''),consent:data.get('consent')==='on'};
+  const details={name:String(data.get('name')||'').trim(),email:String(data.get('email')||'').trim(),message:String(data.get('message')||'').trim()+sourceSuffix,website:String(data.get('website')||''),consent:data.get('consent')==='on'};
   const key=JSON.stringify(details);
   if(!submission||submission.key!==key)submission={key,submissionId:crypto.randomUUID(),submittedAt:new Date().toISOString()};
   pending=true;button.disabled=true;button.textContent='Отправляем…';status.textContent='Сохраняем заявку. Пожалуйста, подождите.';status.dataset.state='pending';
