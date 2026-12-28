@@ -49,14 +49,17 @@ try{
  }
  await c('Page.navigate',{url:base+'/articles'});await until(()=>evaluate('document.readyState==="complete"'),'catalog');
  await evaluate(`document.querySelector('a[href="/articles/css-caret-color"]').click()`);await until(()=>evaluate('location.pathname==="/articles/css-caret-color" && document.readyState==="complete"'),'catalog article');
- await evaluate(`document.querySelector('a[href="/#early-access"]').click()`);await until(()=>evaluate('location.hash==="#early-access" && !!document.querySelector("#early-access-form")'),'article beta form');
+ await evaluate(`document.querySelector('a[href$="#early-access"]').click()`);await until(()=>evaluate('location.hash==="#early-access" && !!document.querySelector("#early-access-form")'),'article beta form');
+ assert.equal(await evaluate('new URL(location.href).searchParams.get("from_page")'),'/articles/css-caret-color');
+ assert.equal(await evaluate('document.querySelector("#request-source").hidden'),false);
  const click=async selector=>{const pos=await evaluate(`(()=>{const e=document.querySelector(${JSON.stringify(selector)});e.scrollIntoView({block:'center',behavior:'instant'});const r=e.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2};})()`);await c('Input.dispatchMouseEvent',{type:'mousePressed',button:'left',clickCount:1,...pos});await c('Input.dispatchMouseEvent',{type:'mouseReleased',button:'left',clickCount:1,...pos});};
  for(const [selector,value] of [['#request-name','SEO synthetic'],['#request-email','seo-synthetic@example.invalid'],['#request-message','Synthetic intercepted browser check; no CRM request']]){await click(selector);await c('Input.insertText',{text:value});}
  await click('button[type=submit]');await delay(500);assert.equal(receiptAttempts,0,'unchecked consent must block submission');
  await click('input[name=consent]');await click('button[type=submit]');await until(()=>evaluate('document.querySelector("#request-status").dataset.state==="error"'),'failed receipt error');assert.equal(await evaluate('document.querySelector("#early-access-form").hidden'),false);
  await click('button[type=submit]');await until(()=>evaluate('document.querySelector("#request-status").dataset.state==="success"'),'confirmed synthetic receipt');assert.equal(receiptAttempts,2);assert.equal(receiptInputs[0].submissionId,receiptInputs[1].submissionId);assert.deepEqual(fetchErrors,[]);
  assert.match(await evaluate('document.querySelector("#request-status").textContent'),/регистрация ещё не создана/);
- report.form={catalogToArticleToBeta:true,consentBlocks:true,errorPreservesForm:true,retrySameSubmission:true,syntheticReceiptOnly:true,realCrmDelivery:false,activationVerified:false};
+ assert.ok(receiptInputs.every(x=>x.message.endsWith('Страница обращения: /articles/css-caret-color')));
+ report.form={catalogToArticleToBeta:true,entryPathPreserved:true,consentBlocks:true,errorPreservesForm:true,retrySameSubmission:true,syntheticReceiptOnly:true,realCrmDelivery:false,activationVerified:false};
  report.status='PASS';await call('Target.disposeBrowserContext',{browserContextId:context.browserContextId});
 }catch(e){report.status='FAIL';report.error=e.message;report.chromeLog=chromeLog;process.exitCode=1;}
 finally{await fs.writeFile(path.join(output,'report.json'),JSON.stringify(report,null,2));console.log(JSON.stringify({status:report.status,rows:report.rows.length,form:report.form,error:report.error}));socket?.close();chrome.kill('SIGTERM');server?.kill('SIGTERM');await delay(300);await fs.rm(profile,{recursive:true,force:true});}

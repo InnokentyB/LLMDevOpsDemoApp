@@ -377,7 +377,8 @@ ${renderArticlesSection(articles)}
             </details>
           </div>
           <div class="early-side">
-            <form id="early-access-form" class="request-form">
+            <form id="early-access-form" class="request-form" data-entry-paths="${['/articles', ...articles.map(a => '/articles/' + a.slug), ...PRODUCT_PATHS].join('|')}">
+              <p id="request-source" hidden style="overflow-wrap:anywhere"></p>
               <label for="request-name">Как вас зовут<input id="request-name" name="name" autocomplete="name" maxlength="120" required></label>
               <label for="request-email">Email для ответа<input id="request-email" name="email" type="email" autocomplete="email" maxlength="254" required></label>
               <label for="request-message">Что хотите развернуть? <small>Необязательно. Не указывайте пароли и ключи.</small><textarea id="request-message" name="message" maxlength="2000"></textarea></label>

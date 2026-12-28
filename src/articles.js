@@ -298,7 +298,7 @@ export function renderArticlesIndexPage(articles) {
         ${brandLink()}
         <nav aria-label="Основная навигация">
           <a href="/">На главную</a>
-          <a href="/#early-access">Закрытая бета</a>
+          <a href="/?from_page=%2Farticles#early-access">Закрытая бета</a>
         </nav>
       </header>
       <main>
@@ -335,7 +335,7 @@ export function renderArticlePage(article) {
         ${brandLink()}
         <nav aria-label="Основная навигация">
           <a href="/articles">Все статьи</a>
-          <a href="/#early-access">Закрытая бета</a>
+          <a href="/?from_page=${encodeURIComponent('/articles/' + article.slug)}#early-access">Закрытая бета</a>
         </nav>
       </header>
       <main>
